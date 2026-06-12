@@ -1,0 +1,79 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { LunoClient } from "@luno-cms/sdk";
+import { formSetSlug, createLunoClient } from "../../lib/luno.ts";
+import {
+  bodyToHtml,
+  formatDate,
+  pickCategory,
+  pickExcerpt,
+  pickTags,
+  pickTitle,
+  resolveThumbnailUrl,
+} from "../../lib/snapshot.ts";
+
+const slug = Astro.params.slug;
+if (!slug) throw new Error("slug");
+
+let entry;
+try {
+  entry = await createLunoClient().entries.get(formSetSlug, slug);
+} catch {
+  return Astro.redirect("/blog");
+}
+
+const snap = entry.published.snapshot as Record<string, unknown>;
+const title = pickTitle(snap);
+const category = pickCategory(snap);
+const tags = pickTags(snap);
+const desc = pickExcerpt(snap) || `${entry.formSet.name} — ${entry.entry.slug}`;
+const html = bodyToHtml(snap.body);
+
+const apiUrl = import.meta.env.LUNO_API_URL as string | undefined;
+const apiKey = (import.meta.env.LUNO_PUBLIC_API_KEY as string | undefined)?.trim();
+let thumbUrl: string | null = null;
+if (apiUrl && snap.thumbnail) {
+  try {
+    thumbUrl = resolveThumbnailUrl(
+      snap.thumbnail,
+      new LunoClient({ apiUrl: apiUrl.replace(/\/$/, ""), apiKey: apiKey || undefined }),
+    );
+  } catch {
+    thumbUrl = null;
+  }
+}
+---
+
+<BaseLayout title={`${title} — LUNO Astro`} description={desc}>
+  <meta slot="head" property="og:title" content={title} />
+  <meta slot="head" property="og:description" content={desc} />
+
+  <article>
+    <p class="article-back"><a href="/blog">← 記事一覧</a></p>
+
+    <header class="article-header">
+      <h1>{title}</h1>
+      <div class="article-meta">
+        {category ? <span class="badge">{category}</span> : null}
+        <time datetime={entry.published.updatedAt}>更新 {formatDate(entry.published.updatedAt)}</time>
+      </div>
+      {
+        tags.length > 0 ? (
+          <ul class="tag-list" style="margin-top: 0.75rem">
+            {tags.map((tag) => (
+              <li>{tag}</li>
+            ))}
+          </ul>
+        ) : null
+      }
+    </header>
+
+    {thumbUrl ? (
+      <figure class="article-cover">
+        <img src={thumbUrl} alt="" />
+      </figure>
+    ) : null}
+
+    {html ? <div class="prose" set:html={html} /> : <div class="empty-state">本文フィールド（body）が空です。</div>}
+  </article>
+</BaseLayout>

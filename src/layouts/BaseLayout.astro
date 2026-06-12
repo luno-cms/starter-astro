@@ -1,0 +1,31 @@
+---
+import "../styles/starter.css";
+
+const { title = "LUNO Blog", description = "" } = Astro.props;
+---
+
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description ? <meta name="description" content={description} /> : null}
+    <slot name="head" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a href="/blog" class="site-logo">LUNO <span>Blog</span></a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="/blog">記事一覧</a>
+        </nav>
+      </div>
+    </header>
+    <main class="site-main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      Powered by <a href="https://luno.app" target="_blank" rel="noopener noreferrer">LUNO</a>
+    </footer>
+  </body>
+</html>
